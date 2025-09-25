@@ -1,0 +1,670 @@
+import React, { useState, useEffect } from 'react';
+import { Calendar, Target, Heart, Sparkles, AlertCircle, CheckCircle, Clock, TrendingUp, MessageCircle } from 'lucide-react';
+
+// Main Student Dashboard Component
+const StudentGoalHub = () => {
+  const [activeGoal, setActiveGoal] = useState(null);
+  const [showNewGoal, setShowNewGoal] = useState(false);
+  const [checkInMode, setCheckInMode] = useState(false);
+  const [reflectionMode, setReflectionMode] = useState(false);
+
+  // Mock data for demonstration
+  const studentName = "Alex";
+  const currentDay = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+  const isMonday = currentDay === 'Monday';
+  const isFriday = currentDay === 'Friday';
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 p-4">
+      {/* Warm Welcome Header */}
+      <header className="mb-8 text-center">
+        <h1 className="text-3xl font-bold text-gray-800 mb-2">
+          Hey {studentName}! 👋
+        </h1>
+        <p className="text-gray-600">
+          {isMonday && "It's Monday - perfect day to set your intention for the week!"}
+          {isFriday && "It's Friday - time to celebrate your progress this week!"}
+          {!isMonday && !isFriday && "Every step forward is progress. You've got this!"}
+        </p>
+      </header>
+
+      {/* Main Content Area */}
+      <div className="max-w-4xl mx-auto">
+        {!activeGoal && !showNewGoal && (
+          <GoalStarter onStart={() => setShowNewGoal(true)} isMonday={isMonday} />
+        )}
+
+        {showNewGoal && (
+          <GoalCreationWizard 
+            onComplete={(goal) => {
+              setActiveGoal(goal);
+              setShowNewGoal(false);
+            }}
+            onCancel={() => setShowNewGoal(false)}
+          />
+        )}
+
+        {activeGoal && !checkInMode && !reflectionMode && (
+          <ActiveGoalView 
+            goal={activeGoal}
+            onCheckIn={() => setCheckInMode(true)}
+            onReflect={() => setReflectionMode(true)}
+            isFriday={isFriday}
+          />
+        )}
+
+        {checkInMode && (
+          <QuickCheckIn 
+            goal={activeGoal}
+            onComplete={() => setCheckInMode(false)}
+          />
+        )}
+
+        {reflectionMode && (
+          <WeeklyReflection
+            goal={activeGoal}
+            onComplete={() => setReflectionMode(false)}
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Component for when student has no active goal
+const GoalStarter = ({ onStart, isMonday }) => {
+  return (
+    <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
+      <div className="mb-6">
+        <Target className="w-16 h-16 text-purple-500 mx-auto mb-4" />
+        <h2 className="text-2xl font-bold text-gray-800 mb-2">
+          Ready to Grow? 🌱
+        </h2>
+        <p className="text-gray-600">
+          Setting a goal is like planting a seed. With a little care each day, 
+          you'll be amazed at what grows!
+        </p>
+      </div>
+      
+      <button
+        onClick={onStart}
+        className="bg-gradient-to-r from-purple-500 to-blue-500 text-white px-8 py-3 rounded-full font-semibold hover:shadow-lg transition-all transform hover:scale-105"
+      >
+        {isMonday ? "Start My Weekly Goal 🎯" : "Create a Goal ✨"}
+      </button>
+      
+      <div className="mt-6 p-4 bg-yellow-50 rounded-lg">
+        <p className="text-sm text-yellow-800">
+          💡 <strong>Pro tip:</strong> The best goals are ones that matter to YOU. 
+          Think about something that would make your week feel successful.
+        </p>
+      </div>
+    </div>
+  );
+};
+
+// Goal Creation Wizard with WOOP Framework
+const GoalCreationWizard = ({ onComplete, onCancel }) => {
+  const [step, setStep] = useState(1);
+  const [goalData, setGoalData] = useState({
+    wish: '',
+    outcome: '',
+    obstacle: '',
+    plan: '',
+    efSkills: [],
+    linkedAssignment: ''
+  });
+
+  const efSkills = [
+    { id: 1, name: 'Getting Started', emoji: '🚀', formal: 'Task Initiation' },
+    { id: 2, name: 'Managing Time', emoji: '⏰', formal: 'Time Management' },
+    { id: 3, name: 'Staying Organized', emoji: '📁', formal: 'Organization' },
+    { id: 4, name: 'Managing Feelings', emoji: '❤️', formal: 'Emotional Control' },
+    { id: 5, name: 'Staying Focused', emoji: '🎯', formal: 'Sustained Attention' },
+    { id: 6, name: 'Being Flexible', emoji: '🔄', formal: 'Flexible Thinking' }
+  ];
+
+  const renderStep = () => {
+    switch(step) {
+      case 1:
+        return (
+          <div className="space-y-4">
+            <h3 className="text-xl font-semibold text-gray-800">
+              What's your wish for this week? 🌟
+            </h3>
+            <p className="text-gray-600">
+              Think about something specific you want to accomplish. It can be big or small!
+            </p>
+            <textarea
+              className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-purple-400 focus:outline-none resize-none"
+              rows="3"
+              placeholder="Example: I want to turn in all my math homework on time this week..."
+              value={goalData.wish}
+              onChange={(e) => setGoalData({...goalData, wish: e.target.value})}
+            />
+            <div className="p-3 bg-blue-50 rounded-lg">
+              <p className="text-sm text-blue-800">
+                <strong>Remember:</strong> This is YOUR goal. Pick something that would make you feel proud!
+              </p>
+            </div>
+          </div>
+        );
+
+      case 2:
+        return (
+          <div className="space-y-4">
+            <h3 className="text-xl font-semibold text-gray-800">
+              How will you feel when you achieve this? 🎉
+            </h3>
+            <p className="text-gray-600">
+              Imagine you've accomplished your goal. What's different? How do you feel?
+            </p>
+            <textarea
+              className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-purple-400 focus:outline-none resize-none"
+              rows="3"
+              placeholder="Example: I'll feel less stressed and proud that I stayed on top of things..."
+              value={goalData.outcome}
+              onChange={(e) => setGoalData({...goalData, outcome: e.target.value})}
+            />
+          </div>
+        );
+
+      case 3:
+        return (
+          <div className="space-y-4">
+            <h3 className="text-xl font-semibold text-gray-800">
+              What might get in your way? 🚧
+            </h3>
+            <p className="text-gray-600">
+              Being honest about obstacles helps us plan for them. What usually makes this hard for you?
+            </p>
+            <textarea
+              className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-purple-400 focus:outline-none resize-none"
+              rows="3"
+              placeholder="Example: I sometimes forget about homework when I get home because I'm tired..."
+              value={goalData.obstacle}
+              onChange={(e) => setGoalData({...goalData, obstacle: e.target.value})}
+            />
+            <div className="p-3 bg-green-50 rounded-lg">
+              <p className="text-sm text-green-800">
+                <strong>Growth mindset:</strong> Obstacles aren't failures - they're puzzles to solve!
+              </p>
+            </div>
+          </div>
+        );
+
+      case 4:
+        return (
+          <div className="space-y-4">
+            <h3 className="text-xl font-semibold text-gray-800">
+              What's your plan? 🗺️
+            </h3>
+            <p className="text-gray-600">
+              Let's make an "If-Then" plan: <strong>If</strong> [obstacle happens], <strong>then</strong> I will [your solution]
+            </p>
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-purple-600">If</span>
+                <input
+                  type="text"
+                  className="flex-1 p-3 border-2 border-gray-200 rounded-lg focus:border-purple-400 focus:outline-none"
+                  placeholder="I feel tired after school"
+                  value={goalData.obstacle}
+                  readOnly
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-purple-600">Then</span>
+                <input
+                  type="text"
+                  className="flex-1 p-3 border-2 border-gray-200 rounded-lg focus:border-purple-400 focus:outline-none"
+                  placeholder="I will set a phone alarm for 7 PM to start homework"
+                  value={goalData.plan}
+                  onChange={(e) => setGoalData({...goalData, plan: e.target.value})}
+                />
+              </div>
+            </div>
+          </div>
+        );
+
+      case 5:
+        return (
+          <div className="space-y-4">
+            <h3 className="text-xl font-semibold text-gray-800">
+              What skill are you practicing? 💪
+            </h3>
+            <p className="text-gray-600">
+              Every goal helps you build important life skills. Which ones fit your goal?
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {efSkills.map(skill => (
+                <button
+                  key={skill.id}
+                  onClick={() => {
+                    const newSkills = goalData.efSkills.includes(skill.id)
+                      ? goalData.efSkills.filter(id => id !== skill.id)
+                      : [...goalData.efSkills, skill.id];
+                    setGoalData({...goalData, efSkills: newSkills});
+                  }}
+                  className={`p-3 rounded-lg border-2 transition-all ${
+                    goalData.efSkills.includes(skill.id)
+                      ? 'border-purple-400 bg-purple-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <span className="text-lg mr-2">{skill.emoji}</span>
+                  <span className="font-medium">{skill.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-lg p-8 max-w-2xl mx-auto">
+      {/* Progress Bar */}
+      <div className="mb-6">
+        <div className="flex justify-between text-sm text-gray-600 mb-2">
+          <span>Step {step} of 5</span>
+          <span>{Math.round((step/5) * 100)}% Complete</span>
+        </div>
+        <div className="h-2 bg-gray-200 rounded-full">
+          <div 
+            className="h-full bg-gradient-to-r from-purple-500 to-blue-500 rounded-full transition-all"
+            style={{ width: `${(step/5) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Step Content */}
+      {renderStep()}
+
+      {/* Navigation */}
+      <div className="flex justify-between mt-8">
+        <button
+          onClick={() => step > 1 ? setStep(step - 1) : onCancel()}
+          className="px-6 py-2 text-gray-600 hover:text-gray-800 transition"
+        >
+          {step === 1 ? 'Cancel' : 'Back'}
+        </button>
+        
+        <button
+          onClick={() => {
+            if (step < 5) {
+              setStep(step + 1);
+            } else {
+              onComplete(goalData);
+            }
+          }}
+          disabled={
+            (step === 1 && !goalData.wish) ||
+            (step === 2 && !goalData.outcome) ||
+            (step === 3 && !goalData.obstacle) ||
+            (step === 4 && !goalData.plan) ||
+            (step === 5 && goalData.efSkills.length === 0)
+          }
+          className="px-6 py-2 bg-gradient-to-r from-purple-500 to-blue-500 text-white rounded-full font-semibold hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {step === 5 ? 'Create My Goal! 🎯' : 'Next →'}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Active Goal Display
+const ActiveGoalView = ({ goal, onCheckIn, onReflect, isFriday }) => {
+  const [showComments, setShowComments] = useState(false);
+  
+  // Mock data for demonstration
+  const recentCheckIns = [
+    { day: 'Mon', sentiment: 'on_track', note: 'Set my alarm!' },
+    { day: 'Tue', sentiment: 'on_track', note: 'Remembered homework' },
+    { day: 'Wed', sentiment: 'some_obstacles', note: 'Forgot my textbook' },
+    { day: 'Thu', sentiment: 'on_track', note: 'Back on track!' }
+  ];
+
+  const getSentimentIcon = (sentiment) => {
+    switch(sentiment) {
+      case 'on_track': return '🟢';
+      case 'some_obstacles': return '🟡';
+      case 'off_track': return '🔴';
+      default: return '⚪';
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Goal Card */}
+      <div className="bg-white rounded-2xl shadow-lg p-6">
+        <div className="flex justify-between items-start mb-4">
+          <div className="flex-1">
+            <h2 className="text-2xl font-bold text-gray-800 mb-2">
+              Your Active Goal
+            </h2>
+            <p className="text-lg text-gray-700">
+              {goal?.wish || "Turn in all math homework on time this week"}
+            </p>
+          </div>
+          <div className="text-3xl">🎯</div>
+        </div>
+
+        {/* Progress Visualization */}
+        <div className="mb-6">
+          <p className="text-sm text-gray-600 mb-2">This week's journey:</p>
+          <div className="flex justify-between">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((day, i) => (
+              <div key={day} className="text-center">
+                <div className="text-2xl mb-1">
+                  {recentCheckIns[i] ? getSentimentIcon(recentCheckIns[i].sentiment) : '⚪'}
+                </div>
+                <span className="text-xs text-gray-600">{day}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Your Plan Reminder */}
+        <div className="bg-purple-50 rounded-lg p-4 mb-4">
+          <p className="text-sm font-semibold text-purple-800 mb-1">Your Plan:</p>
+          <p className="text-purple-700">
+            If I feel tired after school, then I will set a phone alarm for 7 PM to start homework
+          </p>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-3">
+          <button
+            onClick={onCheckIn}
+            className="flex-1 bg-gradient-to-r from-green-500 to-blue-500 text-white py-3 px-4 rounded-lg font-semibold hover:shadow-lg transition-all"
+          >
+            <CheckCircle className="inline w-5 h-5 mr-2" />
+            Quick Check-In
+          </button>
+          
+          {isFriday && (
+            <button
+              onClick={onReflect}
+              className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 px-4 rounded-lg font-semibold hover:shadow-lg transition-all"
+            >
+              <Sparkles className="inline w-5 h-5 mr-2" />
+              Weekly Reflection
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Encouragement Section */}
+      <div className="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-xl p-6">
+        <h3 className="font-semibold text-gray-800 mb-2">
+          💝 Today's Encouragement
+        </h3>
+        <p className="text-gray-700">
+          "Progress isn't always a straight line. Every check-in, every effort, 
+          every time you try again - that's what growth looks like. Keep going!"
+        </p>
+      </div>
+
+      {/* Recent Mentor Support */}
+      <div className="bg-white rounded-xl shadow p-6">
+        <button
+          onClick={() => setShowComments(!showComments)}
+          className="flex items-center justify-between w-full text-left"
+        >
+          <h3 className="font-semibold text-gray-800">
+            <MessageCircle className="inline w-5 h-5 mr-2" />
+            Messages from Your Mentor
+          </h3>
+          <span className="text-purple-600">
+            {showComments ? '−' : '+'}
+          </span>
+        </button>
+        
+        {showComments && (
+          <div className="mt-4 space-y-3">
+            <div className="bg-blue-50 rounded-lg p-3">
+              <p className="text-sm text-gray-600 mb-1">Ms. Johnson • 2 hours ago</p>
+              <p className="text-gray-800">
+                I saw you checked in yesterday - way to stay consistent! 
+                How's the alarm strategy working for you?
+              </p>
+            </div>
+            <div className="bg-green-50 rounded-lg p-3">
+              <p className="text-sm text-gray-600 mb-1">Ms. Johnson • Yesterday</p>
+              <p className="text-gray-800">
+                Great job getting back on track after Wednesday! That's resilience in action. 🌟
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Quick Check-In Component
+const QuickCheckIn = ({ goal, onComplete }) => {
+  const [sentiment, setSentiment] = useState('');
+  const [energyLevel, setEnergyLevel] = useState(3);
+  const [note, setNote] = useState('');
+  const [needHelp, setNeedHelp] = useState(false);
+
+  const sentimentOptions = [
+    { value: 'on_track', emoji: '🟢', label: 'On Track', message: 'Awesome! Keep it up!' },
+    { value: 'some_obstacles', emoji: '🟡', label: 'Some Bumps', message: 'That\'s okay! What can we learn?' },
+    { value: 'off_track', emoji: '🔴', label: 'Struggling', message: 'No worries! Tomorrow is a fresh start.' }
+  ];
+
+  const handleSubmit = () => {
+    // In production, this would save to database
+    console.log({ sentiment, energyLevel, note, needHelp });
+    onComplete();
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-lg p-8 max-w-2xl mx-auto">
+      <h2 className="text-2xl font-bold text-gray-800 mb-6">
+        How's it going today? 💭
+      </h2>
+
+      {/* Sentiment Selection */}
+      <div className="mb-6">
+        <p className="text-gray-700 mb-3">How do you feel about your goal right now?</p>
+        <div className="grid grid-cols-3 gap-3">
+          {sentimentOptions.map(option => (
+            <button
+              key={option.value}
+              onClick={() => setSentiment(option.value)}
+              className={`p-4 rounded-lg border-2 transition-all ${
+                sentiment === option.value
+                  ? 'border-purple-400 bg-purple-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+            >
+              <div className="text-3xl mb-2">{option.emoji}</div>
+              <div className="font-medium">{option.label}</div>
+              {sentiment === option.value && (
+                <div className="text-xs text-purple-600 mt-1">{option.message}</div>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Energy Level */}
+      <div className="mb-6">
+        <p className="text-gray-700 mb-3">How's your energy today?</p>
+        <div className="flex items-center gap-4">
+          <span className="text-2xl">😴</span>
+          <input
+            type="range"
+            min="1"
+            max="5"
+            value={energyLevel}
+            onChange={(e) => setEnergyLevel(parseInt(e.target.value))}
+            className="flex-1"
+          />
+          <span className="text-2xl">⚡</span>
+        </div>
+        <p className="text-sm text-gray-600 text-center mt-2">
+          Energy Level: {energyLevel}/5
+        </p>
+      </div>
+
+      {/* Optional Note */}
+      <div className="mb-6">
+        <p className="text-gray-700 mb-3">Want to add a quick note? (optional)</p>
+        <textarea
+          className="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-purple-400 focus:outline-none resize-none"
+          rows="2"
+          placeholder="What worked? What was hard? Any wins to celebrate?"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+
+      {/* Need Help Toggle */}
+      <div className="mb-6">
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={needHelp}
+            onChange={(e) => setNeedHelp(e.target.checked)}
+            className="w-5 h-5 text-purple-600"
+          />
+          <span className="text-gray-700">I could use some support with this</span>
+        </label>
+      </div>
+
+      {/* Submit Button */}
+      <button
+        onClick={handleSubmit}
+        disabled={!sentiment}
+        className="w-full bg-gradient-to-r from-purple-500 to-blue-500 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all disabled:opacity-50"
+      >
+        Submit Check-In ✨
+      </button>
+
+      {/* Encouragement based on sentiment */}
+      {sentiment && (
+        <div className="mt-4 p-4 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg">
+          <p className="text-center text-gray-700">
+            {sentiment === 'on_track' && "You're doing amazing! Consistency is the secret sauce. 🌟"}
+            {sentiment === 'some_obstacles' && "Obstacles are just detours, not dead ends. You've got this! 💪"}
+            {sentiment === 'off_track' && "Being honest about struggles is brave. Let's figure this out together. ❤️"}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Weekly Reflection Component
+const WeeklyReflection = ({ goal, onComplete }) => {
+  const [reflection, setReflection] = useState({
+    progress: '',
+    proudestMoment: '',
+    biggestChallenge: '',
+    lessonsLearned: '',
+    nextWeekFocus: ''
+  });
+
+  const progressOptions = [
+    { value: 'achieved', label: 'Crushed it! 🎉', color: 'green' },
+    { value: 'partial', label: 'Made progress 📈', color: 'yellow' },
+    { value: 'not_yet', label: 'Still working on it 🔄', color: 'gray' }
+  ];
+
+  return (
+    <div className="bg-white rounded-2xl shadow-lg p-8 max-w-2xl mx-auto">
+      <div className="text-center mb-6">
+        <Sparkles className="w-12 h-12 text-purple-500 mx-auto mb-3" />
+        <h2 className="text-2xl font-bold text-gray-800">
+          Friday Reflection Time! 🌟
+        </h2>
+        <p className="text-gray-600 mt-2">
+          Let's celebrate your journey this week
+        </p>
+      </div>
+
+      {/* Progress Assessment */}
+      <div className="mb-6">
+        <p className="text-gray-700 mb-3">How did you do with your goal?</p>
+        <div className="space-y-2">
+          {progressOptions.map(option => (
+            <button
+              key={option.value}
+              onClick={() => setReflection({...reflection, progress: option.value})}
+              className={`w-full p-3 rounded-lg border-2 text-left transition-all ${
+                reflection.progress === option.value
+                  ? 'border-purple-400 bg-purple-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+            >
+              <span className="font-medium">{option.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Proudest Moment */}
+      <div className="mb-6">
+        <p className="text-gray-700 mb-3">What moment made you feel most proud this week? 🏆</p>
+        <textarea
+          className="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-purple-400 focus:outline-none resize-none"
+          rows="2"
+          placeholder="Even small wins count! What made you smile?"
+          value={reflection.proudestMoment}
+          onChange={(e) => setReflection({...reflection, proudestMoment: e.target.value})}
+        />
+      </div>
+
+      {/* Biggest Challenge */}
+      <div className="mb-6">
+        <p className="text-gray-700 mb-3">What was your biggest challenge? 🚧</p>
+        <textarea
+          className="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-purple-400 focus:outline-none resize-none"
+          rows="2"
+          placeholder="What made things tough? This helps us plan better next time."
+          value={reflection.biggestChallenge}
+          onChange={(e) => setReflection({...reflection, biggestChallenge: e.target.value})}
+        />
+      </div>
+
+      {/* Lessons Learned */}
+      <div className="mb-6">
+        <p className="text-gray-700 mb-3">What did you learn about yourself? 💡</p>
+        <textarea
+          className="w-full p-3 border-2 border-gray-200 rounded-lg focus:border-purple-400 focus:outline-none resize-none"
+          rows="2"
+          placeholder="Any insights or 'aha' moments?"
+          value={reflection.lessonsLearned}
+          onChange={(e) => setReflection({...reflection, lessonsLearned: e.target.value})}
+        />
+      </div>
+
+      {/* Celebration Message */}
+      <div className="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-lg p-4 mb-6">
+        <p className="text-center text-gray-700 font-medium">
+          🎊 You showed up this week! That takes courage and commitment. 
+          No matter how it went, you're learning and growing.
+        </p>
+      </div>
+
+      {/* Submit Button */}
+      <button
+        onClick={onComplete}
+        className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all"
+      >
+        Complete Reflection & Celebrate! 🎉
+      </button>
+    </div>
+  );
+};
+
+export default StudentGoalHub;
